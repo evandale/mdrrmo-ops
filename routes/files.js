@@ -5,7 +5,7 @@ const fs = require('fs');
 const router = express.Router();
 const { db, audit, DIR } = require('../db');
 const { esc, fmt } = require('../ui');
-const WHO = { cctv: ['admin', 'head', 'team'], activity: ['admin', 'head', 'team'], document: ['admin', 'head'] }; // who may upload
+const WHO = { cctv: ['admin', 'head', 'team'], activity: ['admin', 'head', 'team'], document: ['admin', 'head'], evac: ['admin', 'head'] }; // who may upload
 router.post('/attach/:owner/:id', express.raw({ type: () => true, limit: '25mb' }), (req, res) => {
   const { owner, id } = req.params;
   if (!(WHO[owner] || []).includes(req.user.role)) return res.sendStatus(403);

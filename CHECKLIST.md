@@ -11,4 +11,6 @@
 - [ ] Entered a job order employee's first-half and second-half DTR; confirmed the forms contain no overtime record
 - [ ] Reviewed a job-order accomplishment report and a semiannual IPCR; confirmed the system suggestions and head-only rating
 - [ ] Confirmed IPCR signatories and the proposed rating scale in `config.js` with the office
+- [ ] Entered sample supply lots, issued and returned stock, and verified stock history and low-stock/expiry alerts
+- [ ] Added and verified an evacuation center, updated its status, and checked MOU warnings and scans
 - [ ] Data privacy officer / legal office asked about storing incident details and how long to keep records

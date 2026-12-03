@@ -25,6 +25,13 @@ CREATE TABLE IF NOT EXISTS dtr_entries(person_id INTEGER, day TEXT, time_in TEXT
 CREATE TABLE IF NOT EXISTS acc_reports(person_id INTEGER, ym TEXT, period TEXT, areas TEXT, ticks TEXT, other_text TEXT, rating TEXT, remarks TEXT, updated_by TEXT, updated_at TEXT, PRIMARY KEY(person_id,ym,period));
 CREATE TABLE IF NOT EXISTS ipcr(id INTEGER PRIMARY KEY, person_id INTEGER, year INTEGER, half TEXT, ratee_date TEXT, comments TEXT, final_adj TEXT, updated_by TEXT, updated_at TEXT, UNIQUE(person_id,year,half));
 CREATE TABLE IF NOT EXISTS ipcr_rows(id INTEGER PRIMARY KEY, ipcr_id INTEGER, ord INTEGER, section TEXT, mfo TEXT, target TEXT, actual TEXT, source TEXT, q TEXT, e TEXT, t TEXT, a TEXT, remarks TEXT, void INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS stock_items(id INTEGER PRIMARY KEY, name TEXT, category TEXT, unit TEXT, low_level REAL DEFAULT 0, active INTEGER DEFAULT 1, notes TEXT);
+CREATE TABLE IF NOT EXISTS stock_locations(id INTEGER PRIMARY KEY, name TEXT, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS stock_lots(id INTEGER PRIMARY KEY, item_id INTEGER, location_id INTEGER, expiry TEXT DEFAULT '', qty REAL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS stock_loans(id INTEGER PRIMARY KEY, item_id INTEGER, lot_id INTEGER, qty REAL, returned_qty REAL DEFAULT 0, borrower TEXT, borrowed_at TEXT, due_on TEXT DEFAULT '', status TEXT DEFAULT 'Open', notes TEXT, recorded_by INTEGER);
+CREATE TABLE IF NOT EXISTS stock_log(id INTEGER PRIMARY KEY, at TEXT, item_id INTEGER, lot_id INTEGER, kind TEXT, qty REAL, party TEXT, authorized_by TEXT, notes TEXT, person_id INTEGER, user TEXT, loan_id INTEGER);
+CREATE TABLE IF NOT EXISTS evac_centers(id INTEGER PRIMARY KEY, name TEXT, kind TEXT, barangay TEXT, address TEXT, capacity INTEGER, contact_name TEXT, contact_number TEXT, facilities TEXT, mou_date TEXT, mou_valid_until TEXT, lat REAL, lng REAL, verified_on TEXT, status TEXT DEFAULT 'Not activated', notes TEXT, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS evac_status_log(id INTEGER PRIMARY KEY, center_id INTEGER, at TEXT, status TEXT, note TEXT, person_id INTEGER, user TEXT);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT, user TEXT, action TEXT, entity TEXT, ref TEXT, detail TEXT);
 `);
 // Nothing is ever deleted: changes are logged here with the previous values.

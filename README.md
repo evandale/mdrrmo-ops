@@ -16,7 +16,7 @@ Records are never deleted; edits are kept in the `audit` table.
 
 ## Layout
 `db.js` schema/audit · `auth.js` login/roles · `ui.js` layout/helpers · `routes/` roster, logs+roll call, incidents, CCTV, activities, documents, reports, and DTR.
-Not yet available: supplies, evacuation centers, maps, and OPCR output.
+Not yet available: maps and OPCR output.
 
 ## Tests
 `npm install && npm test` runs the automated checks (temporary database, nothing touches ./data).
@@ -30,3 +30,9 @@ Use `/dtr` to enter daily attendance and overtime for personnel. Regular staff c
 
 ## Performance reports
 `/accomplishment` creates the job-order Form No. 1, and `/ipcr` manages semiannual IPCRs. System counts and remarks are suggestions to review and edit; only the head account can rate. Confirm the signatories and proposed rating scale in `config.js` with the office before official use.
+
+## Supplies
+`/supplies` tracks items, locations, expiring lots, issues, loans and returns. It keeps movement history and provides low-stock, expiry and overdue-loan alerts plus a CSV stock list. The expiry warning period is set in `config.js`.
+
+## Evacuation centers
+`/evacuation` stores center details, capacity, facilities, contacts, MOU dates, verification dates and status history. Team accounts can update status; admin/head accounts manage center details and MOU scans. Confirm the proposed status wording and warning period with the office.
