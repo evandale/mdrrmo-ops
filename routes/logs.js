@@ -15,7 +15,7 @@ router.get('/logs', (req, res) => {
 router.post('/logs', (req, res) => {
   const b = req.body, r = db.prepare('INSERT INTO logs(type,at,location,duty,notes,person_id,team,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(b.type, b.at, b.location, b.duty, b.notes, b.person_id, req.user.team, req.user.username, new Date().toISOString());
-  audit(req, 'add', 'log', r.lastInsertRowid, b); res.redirect('/logs');
+  audit(req, 'add', 'log', r.lastInsertRowid, b); res.redirect('/logs?ok=Entry saved');
 });
 
 // Radio roll call: every stakeholder must be marked, so a blank can never mean "forgot to write it".
@@ -33,12 +33,13 @@ ${st.length ? '' : '<p class="warn">No stakeholders yet. Admin adds them under S
 });
 router.post('/rollcall', (req, res) => {
   const b = req.body, st = db.prepare('SELECT id FROM stakeholders WHERE active=1').all();
+  if (st.some(s => !['Answered', 'No answer'].includes(b['s_' + s.id]))) return res.status(400).send(layout(req, 'Roll call not saved', '<p class="bad">Mark every stakeholder as Answered or No answer, then save again.</p><p><a class="btn" href="/rollcall">Back</a></p>'));
   db.transaction(() => {
     const id = db.prepare('INSERT INTO rollcalls(at,team,operator_id,created_by) VALUES(?,?,?,?)').run(b.at, req.user.team, b.operator_id, req.user.username).lastInsertRowid;
     st.forEach(s => db.prepare('INSERT INTO rc_results VALUES(?,?,?,?)').run(id, s.id, b['s_' + s.id] || 'No answer', b['n_' + s.id] || ''));
     audit(req, 'add', 'rollcall', id, { at: b.at });
   })();
-  res.redirect('/rollcall');
+  res.redirect('/rollcall?ok=Roll call saved');
 });
 router.get('/stakeholders', need('admin', 'head'), (req, res) => {
   const rows = db.prepare('SELECT * FROM stakeholders ORDER BY active DESC,name').all();

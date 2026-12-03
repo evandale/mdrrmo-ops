@@ -1,1 +1,1 @@
-{"name":"mdrrmo-ops","version":"0.1.0","private":true,"main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"better-sqlite3":"^11.5.0","express":"^4.21.0"}}
+{"name":"mdrrmo-ops","version":"0.1.0","private":true,"main":"server.js","scripts":{"start":"node server.js","test":"node --test tests/app.test.js tests/v2.test.js tests/dtr.test.js tests/perf.test.js"},"dependencies":{"better-sqlite3":"^11.5.0","express":"^4.21.0"}}

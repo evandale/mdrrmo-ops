@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
-const { db, audit, people } = require('../db');
+const { db, audit, people, DIR } = require('../db');
 const { layout, esc, opts, nowLocal, fmt, INCIDENT_TYPES } = require('../ui');
 const { need } = require('../auth');
 const STATUS = ['Open', 'Referred', 'Closed'];
@@ -23,7 +23,7 @@ router.get('/incidents/new', (req, res) => res.send(layout(req, 'New incident re
 router.post('/incidents', (req, res) => {
   const b = req.body, r = db.prepare('INSERT INTO incidents(type,called_at,arrived_at,location,parties,injury,info,prepared_by,team,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
     .run(b.type, b.called_at, b.arrived_at || null, b.location, b.parties, b.injury, b.info, b.prepared_by, req.user.team, new Date().toISOString());
-  audit(req, 'add', 'incident', r.lastInsertRowid, b); res.redirect('/incidents/' + r.lastInsertRowid);
+  audit(req, 'add', 'incident', r.lastInsertRowid, b); res.redirect('/incidents/' + r.lastInsertRowid + '?ok=Report saved');
 });
 router.get('/incidents/:id', (req, res) => {
   const i = db.prepare('SELECT i.*,p.name prep FROM incidents i LEFT JOIN personnel p ON p.id=i.prepared_by WHERE i.id=?').get(req.params.id);
@@ -42,19 +42,19 @@ router.get('/incidents/:id', (req, res) => {
 router.post('/incidents/:id/edit', (req, res) => {
   const b = req.body, before = db.prepare('SELECT * FROM incidents WHERE id=?').get(req.params.id);
   db.prepare('UPDATE incidents SET type=?,called_at=?,arrived_at=?,location=?,parties=?,injury=?,info=? WHERE id=?').run(b.type, b.called_at, b.arrived_at || null, b.location, b.parties, b.injury, b.info, req.params.id);
-  audit(req, 'edit', 'incident', req.params.id, { before }); res.redirect('/incidents/' + req.params.id);
+  audit(req, 'edit', 'incident', req.params.id, { before }); res.redirect('/incidents/' + req.params.id + '?ok=Saved');
 });
 router.post('/incidents/:id/review', need('admin', 'head'), (req, res) => {
   const before = db.prepare('SELECT findings,status,reviewed_by FROM incidents WHERE id=?').get(req.params.id);
   db.prepare('UPDATE incidents SET findings=?,status=?,reviewed_by=?,reviewed_at=? WHERE id=?').run(req.body.findings, req.body.status, req.user.username, nowLocal(), req.params.id);
-  audit(req, 'review', 'incident', req.params.id, { before }); res.redirect('/incidents/' + req.params.id);
+  audit(req, 'review', 'incident', req.params.id, { before }); res.redirect('/incidents/' + req.params.id + '?ok=Saved');
 });
 router.post('/incidents/:id/contact', (req, res) => {
   const b = req.body; db.prepare('INSERT INTO inc_contacts(incident_id,who,at,outcome) VALUES(?,?,?,?)').run(req.params.id, b.who, b.at, b.outcome);
-  audit(req, 'add', 'incident-contact', req.params.id, b); res.redirect('/incidents/' + req.params.id);
+  audit(req, 'add', 'incident-contact', req.params.id, b); res.redirect('/incidents/' + req.params.id + '?ok=Saved');
 });
 router.post('/incidents/:id/file', express.raw({ type: () => true, limit: '20mb' }), (req, res) => {
-  const name = decodeURIComponent(req.headers['x-name'] || 'file').replace(/[^\w.\- ]/g, '_'), p = path.join('data/uploads', crypto.randomBytes(6).toString('hex') + '_' + name);
+  const name = decodeURIComponent(req.headers['x-name'] || 'file').replace(/[^\w.\- ]/g, '_'), p = path.join(DIR, 'uploads', crypto.randomBytes(6).toString('hex') + '_' + name);
   fs.writeFileSync(p, req.body);
   const r = db.prepare('INSERT INTO inc_files(incident_id,name,path,uploaded_at) VALUES(?,?,?,?)').run(req.params.id, name, p, new Date().toISOString());
   audit(req, 'upload', 'incident-file', req.params.id, { name }); res.json({ id: r.lastInsertRowid });

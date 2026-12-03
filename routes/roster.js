@@ -39,9 +39,10 @@ router.get('/roster', (req, res) => {
 ${p.rows.length ? '' : '<p class="warn">No personnel in this team yet. Ask admin to add them under Personnel.</p>'}
 ${p.saved ? '' : '<p class="warn">Proposed order, not saved yet. Adjust if needed, then press Save.</p>'}
 <form method="post" class="card"><input type="hidden" name="team" value="${team}"><input type="hidden" name="day" value="${day}"><input type="hidden" name="shift" value="${shift}">
-<table><tr><th>Name</th><th>Status</th><th>Order</th></tr>${p.rows.map(r => `<tr><td>${esc(r.name)}<br><span class="muted">${esc(r.role)}</span></td><td><select name="st_${r.id}">${opts(STATUS, r.status)}</select></td><td><input type="number" name="ord_${r.id}" value="${r.ord}" style="width:5em"></td></tr>`).join('')}</table>
+<table><tr><th>Name</th><th>Status</th><th>Move</th></tr>${p.rows.map(r => `<tr class="st-${r.status}"><td>${esc(r.name)}<br><span class="muted">${esc(r.role)}</span></td><td><select name="st_${r.id}" onchange="col(this)">${opts(STATUS, r.status)}</select></td><td><input type="hidden" class="o" name="ord_${r.id}" value="${r.ord}"><button type="button" onclick="mv(this,-1)">&#9650;</button> <button type="button" onclick="mv(this,1)">&#9660;</button></td></tr>`).join('')}</table>
 <label>Handover note (open incidents, who is absent, pending items)</label><textarea name="note" rows="3">${esc(h.note)}</textarea>
 <label>Written by</label><select name="by">${opts(p.rows.map(r => [r.id, r.name]), h.by_person)}</select><br><button>Save roster</button></form>
+<script>function mv(b,d){const r=b.closest('tr'),t=r.parentNode,o=d<0?r.previousElementSibling:r.nextElementSibling;if(o&&o.querySelector('input.o')){d<0?t.insertBefore(r,o):t.insertBefore(o,r);[...t.querySelectorAll('input.o')].forEach((i,n)=>i.value=n+1)}}function col(s){s.closest('tr').className='st-'+s.value}</script>
 <h2>CCTV monitoring slots (present members)</h2><table><tr><th>From</th><th>To</th><th>Monitor</th></tr>${p.slots.map(s => `<tr><td>${s.from}</td><td>${s.to}</td><td>${esc(s.name)}</td></tr>`).join('')}</table>`));
 });
 router.post('/roster', (req, res) => {
@@ -54,7 +55,7 @@ router.post('/roster', (req, res) => {
     db.prepare('INSERT OR REPLACE INTO handover VALUES(?,?,?,?,?)').run(team, b.day, b.shift, b.note, b.by || null);
   })();
   audit(req, 'save', 'roster', `${team} ${b.day} ${b.shift}`, { before });
-  res.redirect(`/roster?team=${team}&day=${b.day}&shift=${b.shift}`);
+  res.redirect(`/roster?team=${team}&day=${b.day}&shift=${b.shift}&ok=Roster saved`);
 });
 
 // Personnel list (admin/head). People are deactivated, never deleted.
@@ -72,4 +73,4 @@ router.post('/people/:id', need('admin', 'head'), (req, res) => {
   db.prepare('UPDATE personnel SET name=?,team=?,emp_type=?,role=?,active=? WHERE id=?').run(b.name, b.team, b.emp_type, b.role, b.active, req.params.id);
   audit(req, 'edit', 'personnel', req.params.id, { before }); res.redirect('/people');
 });
-module.exports = Object.assign(router, { plan, currentShift, addDays });
+module.exports = Object.assign(router, { plan, currentShift, addDays, HOURS });

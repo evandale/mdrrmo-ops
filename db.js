@@ -1,7 +1,8 @@
 const Database = require('better-sqlite3');
 const fs = require('fs');
-fs.mkdirSync('data/uploads', { recursive: true });
-const db = new Database('data/mdrrmo.db');
+const DIR = process.env.DATA_DIR || 'data';
+fs.mkdirSync(DIR + '/uploads', { recursive: true });
+const db = new Database(DIR + '/mdrrmo.db');
 db.pragma('journal_mode = WAL');
 db.exec(`
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, role TEXT, team TEXT, salt TEXT, hash TEXT);
@@ -15,6 +16,15 @@ CREATE TABLE IF NOT EXISTS rc_results(rollcall_id INTEGER, stakeholder_id INTEGE
 CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, type TEXT, called_at TEXT, arrived_at TEXT, location TEXT, parties TEXT, injury TEXT, info TEXT, findings TEXT, status TEXT DEFAULT 'Open', prepared_by INTEGER, team TEXT, reviewed_by TEXT, reviewed_at TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS inc_contacts(id INTEGER PRIMARY KEY, incident_id INTEGER, who TEXT, at TEXT, outcome TEXT);
 CREATE TABLE IF NOT EXISTS inc_files(id INTEGER PRIMARY KEY, incident_id INTEGER, name TEXT, path TEXT, uploaded_at TEXT);
+CREATE TABLE IF NOT EXISTS files(id INTEGER PRIMARY KEY, owner TEXT, owner_id INTEGER, name TEXT, path TEXT, uploaded_at TEXT, uploaded_by TEXT);
+CREATE TABLE IF NOT EXISTS cctv_requests(id INTEGER PRIMARY KEY, received_at TEXT, requester TEXT, contact TEXT, blotter_no TEXT, incident_from TEXT, incident_to TEXT, cameras TEXT, status TEXT DEFAULT 'Received', viewed_on TEXT, copy_format TEXT, released_on TEXT, officer_name TEXT, dp_form INTEGER DEFAULT 0, copied_files TEXT, notes TEXT, handled_by INTEGER, team TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY, type TEXT, topic TEXT, date TEXT, venue TEXT, group_name TEXT, conducted_by TEXT, notes TEXT, team TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS attendees(id INTEGER PRIMARY KEY, activity_id INTEGER, name TEXT, agency TEXT, void INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY, category TEXT, ref_no TEXT, doc_date TEXT, title TEXT, office TEXT, notes TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS dtr_entries(person_id INTEGER, day TEXT, time_in TEXT, time_out TEXT, remarks TEXT, ot_in TEXT, ot_out TEXT, ot_hours TEXT, ot_remarks TEXT, updated_by TEXT, updated_at TEXT, PRIMARY KEY(person_id, day));
+CREATE TABLE IF NOT EXISTS acc_reports(person_id INTEGER, ym TEXT, period TEXT, areas TEXT, ticks TEXT, other_text TEXT, rating TEXT, remarks TEXT, updated_by TEXT, updated_at TEXT, PRIMARY KEY(person_id,ym,period));
+CREATE TABLE IF NOT EXISTS ipcr(id INTEGER PRIMARY KEY, person_id INTEGER, year INTEGER, half TEXT, ratee_date TEXT, comments TEXT, final_adj TEXT, updated_by TEXT, updated_at TEXT, UNIQUE(person_id,year,half));
+CREATE TABLE IF NOT EXISTS ipcr_rows(id INTEGER PRIMARY KEY, ipcr_id INTEGER, ord INTEGER, section TEXT, mfo TEXT, target TEXT, actual TEXT, source TEXT, q TEXT, e TEXT, t TEXT, a TEXT, remarks TEXT, void INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT, user TEXT, action TEXT, entity TEXT, ref TEXT, detail TEXT);
 `);
 // Nothing is ever deleted: changes are logged here with the previous values.
@@ -24,4 +34,4 @@ const audit = (req, action, entity, ref, detail) =>
 const people = req => req.user.team
   ? db.prepare('SELECT id,name FROM personnel WHERE active=1 AND team=? ORDER BY name').all(req.user.team)
   : db.prepare('SELECT id,name FROM personnel WHERE active=1 ORDER BY name').all();
-module.exports = { db, audit, people };
+module.exports = { db, audit, people, DIR };
