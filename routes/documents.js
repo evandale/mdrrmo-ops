@@ -3,7 +3,7 @@ const { db, audit } = require('../db');
 const { layout, esc, opts, today } = require('../ui');
 const { panel } = require('./files');
 const { need } = require('../auth');
-const CATS = ['Memorandum', 'Ordinance', 'Office Order', 'Other'];
+const CATS = ['Memorandum', 'Ordinance', 'Office Order', 'Map', 'Other'];
 const F = ['category', 'ref_no', 'doc_date', 'title', 'office', 'notes'];
 const form = d => `<div class="row"><div><label>Category</label><select name="category">${opts(CATS, d.category)}</select></div><div><label>Reference no.</label><input name="ref_no" value="${esc(d.ref_no)}"></div><div><label>Document date</label><input type="date" name="doc_date" value="${d.doc_date || today()}"></div></div>
 <label>Title / subject</label><input name="title" value="${esc(d.title)}" style="width:100%" required><label>Responsible office</label><input name="office" value="${esc(d.office)}" style="width:100%"><label>Notes</label><textarea name="notes" rows="2">${esc(d.notes)}</textarea>`;

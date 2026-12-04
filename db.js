@@ -34,6 +34,14 @@ CREATE TABLE IF NOT EXISTS evac_centers(id INTEGER PRIMARY KEY, name TEXT, kind 
 CREATE TABLE IF NOT EXISTS evac_status_log(id INTEGER PRIMARY KEY, center_id INTEGER, at TEXT, status TEXT, note TEXT, person_id INTEGER, user TEXT);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT, user TEXT, action TEXT, entity TEXT, ref TEXT, detail TEXT);
 `);
+db.exec(`
+CREATE TABLE IF NOT EXISTS map_pins(id INTEGER PRIMARY KEY, label TEXT, category TEXT, lat REAL, lng REAL, notes TEXT, void INTEGER DEFAULT 0, created_at TEXT);
+CREATE TABLE IF NOT EXISTS map_scenarios(id INTEGER PRIMARY KEY, name TEXT, hazard TEXT, notes TEXT, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS map_points(id INTEGER PRIMARY KEY, scenario_id INTEGER, lat REAL, lng REAL, weight REAL DEFAULT 5, label TEXT, void INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS map_layers(id INTEGER PRIMARY KEY, name TEXT, color TEXT, path TEXT, uploaded_at TEXT, active INTEGER DEFAULT 1);
+`);
+// Older databases: incidents gain an optional map position.
+if (!db.prepare('PRAGMA table_info(incidents)').all().some(c => c.name === 'lat')) db.exec('ALTER TABLE incidents ADD COLUMN lat REAL; ALTER TABLE incidents ADD COLUMN lng REAL;');
 // Nothing is ever deleted: changes are logged here with the previous values.
 const audit = (req, action, entity, ref, detail) =>
   db.prepare('INSERT INTO audit(at,user,action,entity,ref,detail) VALUES(?,?,?,?,?,?)')

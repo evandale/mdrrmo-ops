@@ -25,10 +25,20 @@ router.get('/rollcall', (req, res) => {
     FROM rollcalls r LEFT JOIN personnel p ON p.id=r.operator_id LEFT JOIN rc_results x ON x.rollcall_id=r.id LEFT JOIN stakeholders s ON s.id=x.stakeholder_id GROUP BY r.id ORDER BY r.at DESC LIMIT 12`).all();
   const mins = hist[0] ? Math.round((Date.now() - new Date(hist[0].at)) / 60000) : null;
   const due = mins === null ? 'No roll call recorded yet.' : mins >= 120 ? `Roll call is OVERDUE: last one was ${mins} min ago.` : `Last roll call ${mins} min ago. Next due in ${120 - mins} min.`;
-  res.send(layout(req, 'Radio roll call', `<p class="warn">${due}</p>
+  res.send(layout(req, 'Radio roll call', `<p class="${mins !== null && mins >= 120 ? 'warn' : 'info'}">${due}</p>
 ${st.length ? '' : '<p class="warn">No stakeholders yet. Admin adds them under Stakeholders.</p>'}
-<form method="post" class="card"><div class="row"><div><label>Date and time</label><input type="datetime-local" name="at" value="${nowLocal()}" required></div><div><label>Radio operator</label><select name="operator_id" required>${opts(people(req).map(p => [p.id, p.name]))}</select></div></div>
-<table><tr><th>Stakeholder</th><th>Answered</th><th>No answer</th><th>Follow-up</th></tr>${st.map(s => `<tr><td>${esc(s.name)}<br><span class="muted">${esc(s.agency)}</span></td><td><input type="radio" name="s_${s.id}" value="Answered" required></td><td><input type="radio" name="s_${s.id}" value="No answer" required></td><td><input name="n_${s.id}"></td></tr>`).join('')}</table><button>Save roll call</button></form>
+<form method="post" id="rc" class="card"><div class="row"><div><label>Date and time</label><input type="datetime-local" name="at" value="${nowLocal()}" required></div><div><label>Radio operator</label><select name="operator_id" required>${opts(people(req).map(p => [p.id, p.name]))}</select></div></div>
+<p class="muted" style="margin:14px 0 4px">Tap one button for each stakeholder as they answer. Write a follow-up only for those who did not.</p>
+<div>${st.map(s => `<div class="rcrow" data-id="${s.id}"><div><b>${esc(s.name)}</b><br><span class="muted">${esc(s.agency)}</span></div><div class="seg"><input type="radio" id="a${s.id}" name="s_${s.id}" value="Answered" required><label for="a${s.id}" class="yes">Answered</label><input type="radio" id="n${s.id}" name="s_${s.id}" value="No answer"><label for="n${s.id}" class="no">No answer</label></div><input class="note" name="n_${s.id}" placeholder="Follow-up: who was called, what next" hidden></div>`).join('')}</div>
+<div class="savebar"><span id="rcCount" class="pill">0 of ${st.length} marked</span><button type="button" class="sec" id="rcAll">Mark the rest as Answered</button><button type="button" class="sec" id="rcNext">Go to next unmarked</button><button>Save roll call</button><span id="rcDraft" class="muted" hidden>Draft restored</span></div></form>
+<script>(function(){const f=document.getElementById('rc'),rows=[...f.querySelectorAll('.rcrow')],K='mdrrmo.rcdraft',$=id=>document.getElementById(id);
+function upd(){let n=0;rows.forEach(r=>{const y=r.querySelector('input[value="Answered"]').checked,x=r.querySelector('input[value="No answer"]').checked;r.classList.toggle('done',y||x);r.classList.toggle('miss',x);r.querySelector('.note').hidden=!x;if(y||x)n++});
+$('rcCount').textContent=n+' of '+rows.length+' marked';$('rcCount').className='pill'+(n===rows.length&&n?' green':'');
+const v={},t={};rows.forEach(r=>{const c=r.querySelector('input:checked');if(c)v[r.dataset.id]=c.value;t[r.dataset.id]=r.querySelector('.note').value});localStorage.setItem(K,JSON.stringify({t:Date.now(),v:v,n:t}))}
+try{const d=JSON.parse(localStorage.getItem(K)||'null');if(d&&Date.now()-d.t<3*3600e3&&Object.keys(d.v).length){rows.forEach(r=>{const id=r.dataset.id;if(d.v[id])r.querySelector('input[value="'+d.v[id]+'"]').checked=true;if(d.n[id])r.querySelector('.note').value=d.n[id]});$('rcDraft').hidden=false}}catch(e){}
+f.addEventListener('change',upd);f.addEventListener('input',upd);f.addEventListener('submit',()=>localStorage.removeItem(K));
+$('rcAll').onclick=()=>{rows.forEach(r=>{if(!r.querySelector('input:checked'))r.querySelector('input[value="Answered"]').checked=true});upd();markDirty()};
+$('rcNext').onclick=()=>{const r=rows.find(r=>!r.classList.contains('done'));if(r)r.scrollIntoView({block:'center',behavior:'smooth'})};upd()})()</script>
 <h2>Recent roll calls</h2><table><tr><th>When</th><th>Operator</th><th>Answered</th><th>No answer</th><th>Missed</th></tr>${hist.map(h => `<tr><td>${fmt(h.at)}</td><td>${esc(h.op)}</td><td>${h.a ?? 0}</td><td>${h.m ?? 0}</td><td>${esc(h.missed)}</td></tr>`).join('')}</table>`));
 });
 router.post('/rollcall', (req, res) => {

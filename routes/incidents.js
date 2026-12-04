@@ -30,7 +30,7 @@ router.get('/incidents/:id', (req, res) => {
   if (!i) return res.status(404).send(layout(req, 'Not found', ''));
   const cs = db.prepare('SELECT * FROM inc_contacts WHERE incident_id=? ORDER BY at').all(i.id), fs_ = db.prepare('SELECT * FROM inc_files WHERE incident_id=?').all(i.id);
   const review = req.user.role === 'team' ? '' : `<form method="post" action="/incidents/${i.id}/review" class="card"><h2>Review</h2><label>Findings / follow-up</label><textarea name="findings" rows="4">${esc(i.findings)}</textarea><label>Status</label><select name="status">${opts(STATUS, i.status)}</select><br><button>Save review</button></form>`;
-  res.send(layout(req, `Incident ${i.id}: ${i.type}`, `<p class="noprint"><a class="btn" href="/incidents/${i.id}/print">Print view</a></p>
+  res.send(layout(req, `Incident ${i.id}: ${i.type}`, `<p class="noprint"><a class="btn" href="/incidents/${i.id}/print">Print view</a> <a class="btn" href="/maps?place=incident&id=${i.id}">${i.lat == null ? 'Place on map' : 'Move on map'}</a></p>
 <p>Status: <b>${esc(i.status)}</b> · Prepared by ${esc(i.prep)} · Reviewed by ${esc(i.reviewed_by || 'not yet reviewed')} ${fmt(i.reviewed_at)} · Response: ${mins(i) ?? 'not recorded'} min</p>
 <form method="post" action="/incidents/${i.id}/edit" class="card"><h2>Details</h2>${fields(i, req)}<button>Save changes</button></form>${review}
 <div class="card"><h2>Stakeholders contacted</h2><table><tr><th>Who</th><th>When</th><th>Outcome</th></tr>${cs.map(c => `<tr><td>${esc(c.who)}</td><td>${fmt(c.at)}</td><td>${esc(c.outcome)}</td></tr>`).join('')}</table>

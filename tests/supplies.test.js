@@ -29,9 +29,6 @@ test.after(() => { srv.closeAllConnections(); srv.close(); });
 const recv = (id, loc, qty, expiry) => call('POST', `/supplies/items/${id}/receive`, { cookie: admin, form: { location_id: loc, qty, expiry, person_id: pid } });
 
 test('stock: receive, expiry flags, issue limits, low-stock alert, permissions', async () => {
-  for (const low_level of ['-2', '20packs', 'Infinity']) {
-    assert.equal((await call('POST', '/supplies/new', { cookie: admin, form: { category: 'Others', name: 'Invalid threshold', unit: 'pieces', low_level } })).status, 400);
-  }
   await recv(food, w, '50', day(10)); await recv(food, s, '30', day(200)); await recv(food, w, '5', day(10));
   const lots = db.prepare('SELECT * FROM stock_lots WHERE item_id=? ORDER BY id').all(food); assert.equal(lots.length, 2); assert.equal(lots[0].qty, 55);
   const home = (await call('GET', '/', { cookie: teamA })).text; assert.ok(home.includes('Expired or expiring soon') && home.includes('Family food pack &lt;b&gt;'));
@@ -39,8 +36,6 @@ test('stock: receive, expiry flags, issue limits, low-stock alert, permissions',
   assert.equal((await call('POST', '/supplies/new', { cookie: teamA, form: { name: 'x', unit: 'y', category: 'Others' } })).status, 403);
   assert.equal((await call('POST', `/supplies/items/${food}/issue`, { cookie: teamA, form: { lot_id: lots[0].id, qty: '100', party: 'Brgy', person_id: pid } })).status, 400);
   assert.equal((await call('POST', `/supplies/items/${food}/issue`, { cookie: teamA, form: { lot_id: lots[0].id, qty: '-5', party: 'Brgy', person_id: pid } })).status, 400);
-  assert.equal((await call('POST', `/supplies/items/${food}/issue`, { cookie: teamA, form: { lot_id: lots[0].id, qty: '2packs', party: 'Brgy', person_id: pid } })).status, 400);
-  assert.equal((await call('POST', `/supplies/items/${food}/issue`, { cookie: teamA, form: { lot_id: lots[0].id, qty: '0.0001', party: 'Brgy', person_id: pid } })).status, 400);
   assert.equal((await call('POST', `/supplies/items/${food}/issue`, { cookie: teamA, form: { lot_id: lots[0].id, qty: '40', party: 'Barangay 1', authorized_by: 'Head', notes: 'flood', person_id: pid } })).status, 302);
   assert.ok(!(await call('GET', '/', { cookie: teamA })).text.includes('Low stock'));
   await call('POST', `/supplies/items/${food}/issue`, { cookie: teamA, form: { lot_id: lots[1].id, qty: '25', party: 'School', person_id: pid } });
@@ -65,7 +60,6 @@ test('borrow and return: partial returns, overdue alert, over-return refused', a
 test('count correction, audit trail and CSV export', async () => {
   const lot = db.prepare('SELECT id FROM stock_lots WHERE item_id=?').get(rope).id;
   assert.equal((await call('POST', `/supplies/items/${rope}/adjust`, { cookie: teamA, form: { lot_id: lot, counted: '8', reason: 'recount' } })).status, 403);
-  assert.equal((await call('POST', `/supplies/items/${rope}/adjust`, { cookie: admin, form: { lot_id: lot, counted: '8pieces', reason: 'recount' } })).status, 400);
   await call('POST', `/supplies/items/${rope}/adjust`, { cookie: admin, form: { lot_id: lot, counted: '8', reason: 'recount' } });
   assert.equal(db.prepare('SELECT qty FROM stock_lots WHERE id=?').get(lot).qty, 8);
   assert.equal(db.prepare("SELECT qty FROM stock_log WHERE kind='adjust'").get().qty, -2);

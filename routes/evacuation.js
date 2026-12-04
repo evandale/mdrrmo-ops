@@ -55,7 +55,7 @@ router.get('/evacuation/:id', (req, res) => {
   res.send(layout(req, c.name, `<p>Status: <b>${esc(c.status)}</b> ${mou(c)}</p>
 <form method="post" action="/evacuation/${c.id}/status" class="card"><h2>Update status</h2><div class="row"><div><label>New status</label><select name="status">${opts(STATUS, c.status)}</select></div><div><label>Note</label><input name="note"></div><div><label>Recorded by</label><select name="person_id" required>${opts(people(req).map(p => [p.id, p.name]))}</select></div></div><button>Update</button></form>
 ${isStaff ? `<form method="post" action="/evacuation/${c.id}" class="card"><h2>Details</h2>${form(c)}<button>Save changes</button></form>` : `<div class="card"><p>${esc(c.kind)} · ${esc(c.barangay)}<br>${esc(c.address)}<br>Capacity: ${c.capacity ?? 'not yet gathered'} · Contact: ${esc(c.contact_name)} ${esc(c.contact_number)}<br>Facilities: ${esc(c.facilities)}</p></div>`}
-${panel('evac', c.id, isStaff)}<p class="muted">Attach the signed MOU and photos here.</p>
+${isStaff ? `<p><a class="btn" href="/maps?place=center&id=${c.id}">${c.lat == null ? 'Place on map' : 'Move on map'}</a></p>` : ''}${panel('evac', c.id, isStaff)}<p class="muted">Attach the signed MOU and photos here.</p>
 <h2>Status history</h2><table><tr><th>When</th><th>Status</th><th>Note</th><th>By</th></tr>${log.map(g => `<tr><td>${fmt(g.at.slice(0, 16))}</td><td>${esc(g.status)}</td><td>${esc(g.note)}</td><td>${esc(g.pname || g.user)}</td></tr>`).join('')}</table>`));
 });
 router.post('/evacuation/:id', staff, (req, res) => {

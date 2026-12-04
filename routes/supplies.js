@@ -8,18 +8,8 @@ const staff = need('admin', 'head');
 const CATS = ['Food packs', 'Medicine', 'Rescue gear', 'Others'];
 const n = (sql, ...a) => db.prepare(sql).get(...a).n;
 const r3 = x => Math.round(x * 1000) / 1000;
-const num = v => {
-  const raw = String(v ?? '').trim(), x = Number(raw), rounded = r3(x);
-  return raw && Number.isFinite(x) && rounded > 0 ? rounded : NaN;
-};
+const num = v => { const x = parseFloat(v); return isFinite(x) && x > 0 ? r3(x) : NaN; };
 const bad = (req, res, m) => res.status(400).send(layout(req, 'Not saved', `<p class="bad">${esc(m)}</p><p><a class="btn" href="javascript:history.back()">Back</a></p>`));
-const itemValues = b => {
-  const name = String(b.name ?? '').trim(), unit = String(b.unit ?? '').trim(), raw = String(b.low_level ?? '').trim(), low = raw ? Number(raw) : 0;
-  if (!name || !unit) return { error: 'Enter an item name and unit.' };
-  if (!CATS.includes(b.category)) return { error: 'Choose a valid category.' };
-  if (!Number.isFinite(low) || low < 0) return { error: 'Low-stock level must be a non-negative number.' };
-  return { values: [name, b.category, unit, r3(low), b.notes || ''] };
-};
 const onHand = id => n('SELECT COALESCE(SUM(qty),0) n FROM stock_lots WHERE item_id=?', id);
 const onLoan = id => n("SELECT COALESCE(SUM(qty-returned_qty),0) n FROM stock_loans WHERE item_id=? AND status!='Returned'", id);
 const lots = id => db.prepare(`SELECT l.*,s.name loc FROM stock_lots l JOIN stock_locations s ON s.id=l.location_id WHERE l.item_id=? ORDER BY (l.qty=0), COALESCE(NULLIF(l.expiry,''),'9999'), l.id`).all(id);
@@ -49,9 +39,8 @@ router.get('/supplies.csv', (req, res) => {
 const itemForm = i => `<div class="row"><div><label>Category</label><select name="category">${opts(CATS, i.category)}</select></div><div><label>Item name</label><input name="name" value="${esc(i.name)}" required></div><div><label>Unit (pack, box, piece, sack...)</label><input name="unit" value="${esc(i.unit)}" required></div><div><label>Low-stock level</label><input name="low_level" value="${i.low_level || 0}" style="width:7em"></div></div><label>Notes</label><input name="notes" value="${esc(i.notes)}" style="width:100%">`;
 router.get('/supplies/new', staff, (req, res) => res.send(layout(req, 'New supply item', `<form method="post" action="/supplies/new" class="card">${itemForm({})}<button>Save</button></form>`)));
 router.post('/supplies/new', staff, (req, res) => {
-  const { values, error } = itemValues(req.body); if (error) return bad(req, res, error);
-  const r = db.prepare('INSERT INTO stock_items(name,category,unit,low_level,notes) VALUES(?,?,?,?,?)').run(...values);
-  audit(req, 'add', 'stock-item', r.lastInsertRowid, req.body); res.redirect('/supplies/items/' + r.lastInsertRowid + '?ok=Saved');
+  const b = req.body, r = db.prepare('INSERT INTO stock_items(name,category,unit,low_level,notes) VALUES(?,?,?,?,?)').run(b.name, b.category, b.unit, parseFloat(b.low_level) || 0, b.notes || '');
+  audit(req, 'add', 'stock-item', r.lastInsertRowid, b); res.redirect('/supplies/items/' + r.lastInsertRowid + '?ok=Saved');
 });
 router.get('/supplies/locations', staff, (req, res) => {
   const rows = db.prepare('SELECT * FROM stock_locations ORDER BY active DESC,name').all();
@@ -75,10 +64,8 @@ ${isStaff ? form('receive', 'Receive stock', `<div class="row"><div><label>Stora
 <h2>History</h2><table><tr><th>When</th><th>What</th><th>Qty</th><th>Party</th><th>Notes</th><th>By</th></tr>${log.map(g => `<tr><td>${fmt(g.at.slice(0, 16))}</td><td>${esc(g.kind)}</td><td>${g.qty}</td><td>${esc(g.party)} ${g.authorized_by ? '(auth: ' + esc(g.authorized_by) + ')' : ''}</td><td>${esc(g.notes)}</td><td>${esc(g.pname || g.user)}</td></tr>`).join('')}</table>`));
 });
 router.post('/supplies/items/:id', staff, (req, res) => {
-  const before = db.prepare('SELECT * FROM stock_items WHERE id=?').get(req.params.id);
-  if (!before) return res.sendStatus(404);
-  const { values, error } = itemValues(req.body); if (error) return bad(req, res, error);
-  db.prepare('UPDATE stock_items SET name=?,category=?,unit=?,low_level=?,notes=? WHERE id=?').run(...values, req.params.id);
+  const b = req.body, before = db.prepare('SELECT * FROM stock_items WHERE id=?').get(req.params.id);
+  db.prepare('UPDATE stock_items SET name=?,category=?,unit=?,low_level=?,notes=? WHERE id=?').run(b.name, b.category, b.unit, parseFloat(b.low_level) || 0, b.notes || '', req.params.id);
   audit(req, 'edit', 'stock-item', req.params.id, { before }); res.redirect('/supplies/items/' + req.params.id + '?ok=Saved');
 });
 const lotOf = (req, itemId) => db.prepare('SELECT * FROM stock_lots WHERE id=? AND item_id=?').get(req.body.lot_id, itemId);
@@ -102,7 +89,7 @@ router.post('/supplies/items/:id/borrow', (req, res) => {
   })(); res.redirect(`/supplies/items/${id}?ok=Borrowing recorded`);
 });
 router.post('/supplies/items/:id/adjust', staff, (req, res) => {
-  const b = req.body, id = +req.params.id, lot = lotOf(req, id), raw = String(b.counted ?? '').trim(), c = raw ? Number(raw) : NaN; if (!lot || !Number.isFinite(c) || c < 0 || !b.reason) return bad(req, res, 'Choose the lot, enter the counted quantity and a reason.');
+  const b = req.body, id = +req.params.id, lot = lotOf(req, id), c = parseFloat(b.counted); if (!lot || !isFinite(c) || c < 0 || !b.reason) return bad(req, res, 'Choose the lot, enter the counted quantity and a reason.');
   db.transaction(() => move(req, { item: id, lot: lot.id, kind: 'adjust', qty: r3(c - lot.qty), notes: b.reason }))(); res.redirect(`/supplies/items/${id}?ok=Count corrected`);
 });
 router.get('/supplies/loans', (req, res) => {

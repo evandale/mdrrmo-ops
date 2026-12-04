@@ -15,8 +15,8 @@ All data is in `./data` (database + uploads). Copy it nightly to another drive, 
 Records are never deleted; edits are kept in the `audit` table.
 
 ## Layout
-`db.js` schema/audit · `auth.js` login/roles · `ui.js` layout/helpers · `routes/` roster, logs+roll call, incidents, CCTV, activities, documents, reports, and DTR.
-Not yet available: maps and OPCR output.
+`db.js` schema/audit · `auth.js` login/roles · `ui.js` layout/helpers · `routes/` roster, logs+roll call, incidents, reports.
+Not in v1: CCTV request log, trainings, scanned documents, supplies, evacuation centers, maps, DTR/IPCR/OPCR output.
 
 ## Tests
 `npm install && npm test` runs the automated checks (temporary database, nothing touches ./data).
@@ -25,14 +25,26 @@ See CHECKLIST.md for the server and pilot checks.
 ## Version 2 added
 CCTV request log (30-day overwrite warnings), trainings/activities with printable attendance sheet, scanned official documents with versions and search. Add the new checks in CHECKLIST.md: print one attendance sheet and compare with the office template; upload one scan of each document type.
 
-## Version 3: DTR
-Use `/dtr` to enter daily attendance and overtime for personnel. Regular staff can print two copies of Civil Service Form No. 48 plus an overtime record; job orders use 1st-15th or 16th-end periods and do not have an overtime record. Signatories are configured in `config.js`. Print on A4 portrait and confirm the layout with the office template before using it for official records.
+## DTR (version 3, first part)
+`/dtr`: type times from the signed sheet, print Civil Service Form No. 48 (two copies) and, for regular staff, the overtime record. Signatories are in `config.js`. Job orders use 1st-15th / 16th-end. Print on A4 portrait; change the paper size in the print dialog if you use long bond.
 
-## Performance reports
-`/accomplishment` creates the job-order Form No. 1, and `/ipcr` manages semiannual IPCRs. System counts and remarks are suggestions to review and edit; only the head account can rate. Confirm the signatories and proposed rating scale in `config.js` with the office before official use.
+## Accomplishment report and IPCR (version 3)
+`/accomplishment` (job order Form No. 1) and `/ipcr`: the system suggests ticks, remarks and counts from the records; people edit; only the head (head login) rates. Rating scale and signatory titles are in `config.js` and need confirming.
 
-## Supplies
-`/supplies` tracks items, locations, expiring lots, issues, loans and returns. It keeps movement history and provides low-stock, expiry and overdue-loan alerts plus a CSV stock list. The expiry warning period is set in `config.js`.
+## Supplies (version 3)
+`/supplies`: items by category, storage places, lots with expiry, issue / borrow / return, low-stock and expiry alerts on the home page, and a stock-list CSV. Every movement is kept in the history; nothing is deleted. Expiry warning days are in `config.js`.
 
-## Evacuation centers
-`/evacuation` stores center details, capacity, facilities, contacts, MOU dates, verification dates and status history. Team accounts can update status; admin/head accounts manage center details and MOU scans. Confirm the proposed status wording and warning period with the office.
+## Evacuation centers (version 3)
+`/evacuation`: list with kind, barangay, capacity (blank until gathered), contact, facilities, MOU dates (with expiry warning), last-verified date, status with history. Team logins update status; admin/head edit details and attach MOU scans. Status wording is proposed; edit `STATUS` in `routes/evacuation.js` if needed.
+
+## Maps (version 3)
+`/maps`: pins (evacuation centers, incidents, other pins), heatmaps drawn from scenarios you enter (weighted points), and GeoJSON overlay layers. Everything runs without internet; Leaflet and the other libraries are installed by `npm install` / the Docker build.
+
+### Offline base map (optional but recommended)
+Without it the map shows your pins on a plain background. To add streets and places:
+1. On a computer with internet, install the `pmtiles` command-line tool (https://github.com/protomaps/go-pmtiles/releases).
+2. Cut a small area out of the Protomaps OpenStreetMap build (pick a recent build date from https://maps.protomaps.com/builds/ ):
+   `pmtiles extract https://build.protomaps.com/YYYYMMDD.pmtiles basemap.pmtiles --bbox=123.95,7.95,124.25,8.30 --maxzoom=15`
+   The bounding box (west, south, east, north) is a rough box around Kauswagan: check it covers all 13 barangays. Add `--dry-run` first to see the size.
+3. Copy `basemap.pmtiles` into the server's `data/` folder. Reload the Maps page; no restart is needed.
+Map data is from OpenStreetMap contributors (credit is shown under the map). Update the file every year or two.
