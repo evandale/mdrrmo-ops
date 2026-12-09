@@ -42,6 +42,16 @@ CREATE TABLE IF NOT EXISTS map_layers(id INTEGER PRIMARY KEY, name TEXT, color T
 `);
 // Older databases: incidents gain an optional map position.
 if (!db.prepare('PRAGMA table_info(incidents)').all().some(c => c.name === 'lat')) db.exec('ALTER TABLE incidents ADD COLUMN lat REAL; ALTER TABLE incidents ADD COLUMN lng REAL;');
+db.exec('CREATE TABLE IF NOT EXISTS team_anchors(week_start TEXT PRIMARY KEY, morning_team TEXT)');
+db.exec('CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)');
+// Monitoring order is saved once per team with a start date; each later date follows the latest order saved on or before it.
+db.exec('CREATE TABLE IF NOT EXISTS order_versions(team TEXT, effective TEXT, seq TEXT, set_by INTEGER, at TEXT, user TEXT, PRIMARY KEY(team, effective))');
+db.exec('CREATE TABLE IF NOT EXISTS roster_log(id INTEGER PRIMARY KEY, at TEXT, team TEXT, day TEXT, shift TEXT, kind TEXT, person_id INTEGER, old TEXT, new TEXT, by_person INTEGER, user TEXT)');
+// Older databases: personnel gain designated days off and an assignment (CCTV monitor or driver only).
+const pcols = db.prepare('PRAGMA table_info(personnel)').all().map(c => c.name);
+if (!pcols.includes('days_off')) db.exec("ALTER TABLE personnel ADD COLUMN days_off TEXT DEFAULT ''");
+if (!pcols.includes('is_leader')) db.exec('ALTER TABLE personnel ADD COLUMN is_leader INTEGER DEFAULT 0');
+if (!pcols.includes('duty')) db.exec("ALTER TABLE personnel ADD COLUMN duty TEXT DEFAULT 'monitor'");
 // Nothing is ever deleted: changes are logged here with the previous values.
 const audit = (req, action, entity, ref, detail) =>
   db.prepare('INSERT INTO audit(at,user,action,entity,ref,detail) VALUES(?,?,?,?,?,?)')

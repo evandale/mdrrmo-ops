@@ -19,7 +19,7 @@ app.use(auth);
 app.get('/', need(), (req, res) => {
   const h = new Date().getHours(), shift = roster.currentShift(), day = h < 8 ? roster.addDays(today(), -1) : today();
   const hhmm = d => d.toTimeString().slice(0, 5), now = hhmm(new Date());
-  const teams = ['A', 'B'].map(t => ({ t, p: roster.plan(t, day, shift) })).filter(x => x.p.saved);
+  const cd = roster.currentDuty(), cp = roster.plan(cd.team, cd.day, cd.shift);
   const open = db.prepare("SELECT id,type,location,called_at FROM incidents WHERE status!='Closed' ORDER BY called_at DESC LIMIT 8").all();
   const last = db.prepare('SELECT at FROM rollcalls ORDER BY at DESC LIMIT 1').get(), mins = last ? Math.round((Date.now() - new Date(last.at)) / 60000) : null;
   const logs = db.prepare('SELECT l.*,p.name pname FROM logs l LEFT JOIN personnel p ON p.id=l.person_id ORDER BY l.at DESC LIMIT 6').all();
@@ -40,7 +40,7 @@ app.get('/', need(), (req, res) => {
   res.send(layout(req, 'Today', `<div class="quick"><a class="btn" href="/logs">New log entry</a><a class="btn" href="/rollcall">Start roll call</a><a class="btn" href="/incidents/new">New incident</a></div>
 <div class="dash"><div class="card"><h2>Needs attention</h2>${items.length ? `<ul class="att">${items.map(i => `<li><span class="pill ${i[1]}">${i[0]}</span> ${i[2]}</li>`).join('')}</ul>` : '<p class="muted">Nothing needs attention right now.</p>'}</div>
 <div class="card"><h2>Radio roll call</h2>${rc}</div>
-<div class="card"><h2>On monitor now (${shift} shift)</h2>${teams.length ? teams.map(x => `<p><b>Team ${x.t}</b></p><table><tr><th>From</th><th>To</th><th>Monitor</th></tr>${x.p.slots.map(s => `<tr><td>${s.from}</td><td>${s.to}</td><td>${esc(s.name)}${s.from <= now && now < s.to ? ' <span class="pill green">now</span>' : ''}</td></tr>`).join('')}</table>`).join('') : `<p class="muted">No roster saved for this shift yet.</p><p>${link('/roster', 'Set up the roster')}</p>`}</div>
+<div class="card"><h2>On duty now</h2><p><span class="pill team${cd.team}">Team ${cd.team}</span> <b>${roster.SHIFT_NAME[cd.shift]}</b> <span class="muted">${roster.SHIFT_TIME[cd.shift]}</span></p>${cp.saved ? `<table><tr><th>From</th><th>To</th><th>Monitors CCTV</th></tr>${cp.slots.map(s => `<tr><td>${s.from}</td><td>${s.to}</td><td>${esc(s.name)}${s.from <= now && now < s.to ? ' <span class="pill green">now</span>' : ''}</td></tr>`).join('')}</table>` : `<p class="muted">The roster for this shift is not saved yet.</p><p><a class="btn" href="/roster">Set up the roster</a></p>`}</div>
 <div class="card"><h2>Open incidents (${open.length})</h2>${open.length ? `<ul class="att">${open.map(i => `<li>${link('/incidents/' + i.id, `#${i.id} ${esc(i.type)}`)} <span class="muted">${esc(i.location)}, ${fmt(i.called_at)}</span></li>`).join('')}</ul>` : '<p class="muted">None.</p>'}</div>
 <div class="card"><h2>Latest logbook entries</h2>${logs.length ? `<ul class="att">${logs.map(l => `<li><span class="muted">${fmt(l.at)} · ${esc(l.type)} · ${esc(l.pname)}</span><br>${esc(String(l.notes || '').slice(0, 110))}</li>`).join('')}</ul><p>${link('/logs', 'Open the logbook')}</p>` : '<p class="muted">No entries yet.</p>'}</div></div>`));
 });

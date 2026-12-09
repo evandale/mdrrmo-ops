@@ -48,3 +48,12 @@ Without it the map shows your pins on a plain background. To add streets and pla
    The bounding box (west, south, east, north) is a rough box around Kauswagan: check it covers all 13 barangays. Add `--dry-run` first to see the size.
 3. Copy `basemap.pmtiles` into the server's `data/` folder. Reload the Maps page; no restart is needed.
 Map data is from OpenStreetMap contributors (credit is shown under the map). Update the file every year or two.
+
+## Roster and team schedule
+One team is the morning team for a week (Monday to Sunday) and the teams switch every Monday. The morning team works days Monday to Saturday and the 24-hour duty on Sunday; the other team works nights. Admin/head can switch the morning team on the Roster page (starts as Team A for the week the system is first opened). Personnel have designated days off (up to two) and an assignment: CCTV monitor or driver only (drivers are not in the monitoring order).
+
+## Roster tabs, change log and locking
+The roster has four tabs: Attendance (status of each member, handover note), Monitoring order (set by the team leader; mark leaders on the Personnel page), Change log, and Month attendance (built from saved rosters). Every change is written to the roster change log with who and when. A roster cannot be changed more than N days after its date (default 7; admin sets N on the Roster page; 0 = never lock).
+
+## Monitoring order
+The order is saved once per team and starts on the date it is saved (Roster, Monitoring order tab). Each later day follows it, moving one step a day (last name to the top), until a new order is saved. Earlier dates are never changed. Drivers are not in the order.

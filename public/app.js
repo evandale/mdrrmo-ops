@@ -14,7 +14,7 @@
   const WHO = ['person_id', 'by', 'prepared_by', 'operator_id', 'handled_by'], KEY = 'mdrrmo.whoami';
   $$('select').filter(s => WHO.includes(s.name)).forEach(s => {
     s.addEventListener('change', () => { if (s.value) localStorage.setItem(KEY, s.value); });
-    if (s.querySelector('option[selected]')) return;
+    if (s.dataset.optional || s.querySelector('option[selected]')) return;
     s.insertBefore(new Option('Choose your name', ''), s.firstChild); s.required = true;
     const me = localStorage.getItem(KEY); s.value = me && [...s.options].some(o => o.value === me) ? me : '';
   });
@@ -26,7 +26,7 @@
   });
   // Big forms: warn before leaving with unsaved typing; block double-clicks on Save.
   $$('form[method="post" i]').forEach(f => { if ($$('input:not([type=hidden]):not([type=file]),select,textarea', f).length > 3) { f.addEventListener('input', markDirty); f.addEventListener('change', markDirty); } });
-  document.addEventListener('submit', e => { dirty = false; const f = e.target; setTimeout(() => $$('button:not([type=button])', f).forEach(b => { b.disabled = true; }), 0); }, true);
+  document.addEventListener('submit', e => { const f = e.target; setTimeout(() => { if (e.defaultPrevented) return; dirty = false; $$('button:not([type=button])', f).forEach(b => { b.disabled = true; }); }, 0); }, true);
   addEventListener('pageshow', () => $$('button').forEach(b => { b.disabled = false; }));
   $$('table').forEach(t => { if (t.rows.length === 1 && t.rows[0].querySelector('th')) { const c = t.insertRow().insertCell(); c.colSpan = 20; c.className = 'muted'; c.textContent = 'Nothing here yet.'; } });
 })();

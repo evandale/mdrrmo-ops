@@ -19,8 +19,8 @@ const people = (req, where) => db.prepare(`SELECT * FROM personnel WHERE active=
 // ---------- Evidence: counts from the system. They are suggestions; people and the head decide what is written and rated. ----------
 function monitoring(pid, from, to) {
   let hours = 0, shifts = 0;
-  db.prepare("SELECT team,day,shift FROM roster WHERE person_id=? AND status='present' AND day BETWEEN ? AND ?").all(pid, from, to).forEach(r => {
-    const c = n("SELECT COUNT(*) n FROM roster WHERE team=? AND day=? AND shift=? AND status='present'", r.team, r.day, r.shift), [a, b] = HOURS[r.shift]; hours += (b - a) / c; shifts++;
+  db.prepare("SELECT r.team,r.day,r.shift FROM roster r JOIN personnel p ON p.id=r.person_id WHERE r.person_id=? AND r.status='present' AND p.duty!='driver' AND r.day BETWEEN ? AND ?").all(pid, from, to).forEach(r => { // drivers do not monitor CCTV
+    const c = n("SELECT COUNT(*) n FROM roster r JOIN personnel p ON p.id=r.person_id WHERE r.team=? AND r.day=? AND r.shift=? AND r.status='present' AND p.duty!='driver'", r.team, r.day, r.shift), [a, b] = HOURS[r.shift]; hours += (b - a) / c; shifts++;
   });
   return { hours: Math.round(hours * 10) / 10, shifts };
 }

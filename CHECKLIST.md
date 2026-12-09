@@ -8,3 +8,8 @@
 - [ ] A team leader and a less computer-confident member each did: roster, log entry, roll call, incident with a photo
 - [ ] Printed one incident; the head confirmed the layout is acceptable
 - [ ] Data privacy officer / legal office asked about storing incident details and how long to keep records
+- [ ] Personnel page: every person has their team, assignment (CCTV monitor or driver only) and designated days off; one team leader is ticked for each team
+- [ ] Roster page: the morning team for this week is correct (admin can switch it); one full week was saved and the change log looks right
+- [ ] Roster locking: the number of days is what the office wants (Roster page, bottom)
+- [ ] Offline base map: `data/basemap.pmtiles` copied to the server and the Maps page shows streets (see README)
+- [ ] Printed one DTR, one overtime record, one Form No. 1, one IPCR and one attendance sheet; compared with the office's Word and Excel originals

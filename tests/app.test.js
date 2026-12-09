@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs'), os = require('os'), path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mdrrmo-'));
+process.env.ROSTER_LOCK_DAYS = '0';
 const app = require('../app');
 const { db } = require('../db');
 const { sessions } = require('../auth');
